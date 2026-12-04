@@ -1,235 +1,28 @@
-// 1) Navbar + active links + smooth scroll + year
-(function () {
-    const navbar = document.getElementById('navbar');
-    const links = Array.from(document.querySelectorAll('.nav-links a'));
-    const yearEl = document.getElementById('year');
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
+/* =====================================================================
+   CONFIG: the only block you need to edit to change content/order
+   ===================================================================== */
+const CONFIG = {
+    githubUsername: 'cyrax3589',
 
-    function updateActive() {
-        const navH = parseInt(getComputedStyle(document.documentElement)
-            .getPropertyValue('--nav-height')) || 64;
-        const fromTop = window.scrollY + navH + 12;
-        links.forEach(a => {
-            const href = a.getAttribute('href');
-            if (!href || !href.startsWith('#')) return;
-            const sec = document.querySelector(href);
-            if (!sec) return;
-            const top = sec.offsetTop;
-            const bottom = top + sec.offsetHeight;
-            if (fromTop >= top && fromTop < bottom) a.classList.add('active');
-            else a.classList.remove('active');
-        });
-    }
+    // Repos shown FIRST, in exactly this order. Edit freely.
+    pinnedRepos: [
+        'Car_Rental_Management_System',
+        'NUTRIX',
+        'Real-Time-Sentiment-Analysis-Using-Twitter',
+        'Reddit-Sentiment-Analyzer',
+        'AI-Website-Sentiment-Analyzer'
+    ],
+    // Repos never shown.
+    hiddenRepos: [],
+    // Repos pushed to the end of the list.
+    deprioritizedRepos: ['debabrata_kuiry','NUTRIX_Web_Service'],
+    // Max GitHub cards before the "View All" card.
+    maxProjects: 12,
+    // Cache GitHub response (minutes) to avoid the 60 req/hour API limit.
+    cacheMinutes: 30,
 
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 20) navbar.classList.add('scrolled');
-        else navbar.classList.remove('scrolled');
-        updateActive();
-    }, { passive: true });
-
-    document.querySelectorAll('a[href^="#"]').forEach(a => {
-        a.addEventListener('click', function (e) {
-            const target = document.querySelector(this.getAttribute('href'));
-            if (!target) return;
-            e.preventDefault();
-            const navH = parseInt(getComputedStyle(document.documentElement)
-                .getPropertyValue('--nav-height')) || 64;
-            const top = target.getBoundingClientRect().top +
-                window.pageYOffset - navH - 8;
-            window.scrollTo({ top, behavior: 'smooth' });
-        });
-    });
-
-    updateActive();
-})();
-
-
-// 2) Dynamic Skills from data/skills.json
-(function () {
-    const skillsGrid = document.getElementById('skills-grid');
-    if (!skillsGrid) return;
-
-    const SKILLS_JSON_URL = 'data/skills.json';
-    const ICON_BASE_PATH = 'assets/icons/';
-
-    async function loadSkills() {
-        try {
-            const res = await fetch(SKILLS_JSON_URL);
-            if (!res.ok) throw new Error('Failed to load skills');
-            const skills = await res.json();
-
-            skillsGrid.innerHTML = '';
-
-            skills.forEach(skill => {
-                const name = skill.name || 'Unnamed Skill';
-                const file = skill.file || '';
-                const logoPath = file ? ICON_BASE_PATH + file : '';
-
-                const card = document.createElement('div');
-                card.className = 'skill-card';
-
-                const logoHtml = logoPath
-                    ? `<div class="skill-logo-wrap">
-                           <img src="${logoPath}" alt="${name} logo"
-                                onerror="this.style.display='none';
-                                this.parentElement.textContent='${(name[0] || '?').toUpperCase()}';">
-                       </div>`
-                    : `<div class="skill-logo-wrap"
-                           style="color:var(--accent-primary);font-weight:700;font-size:1.2rem;">
-                           ${(name[0] || '?').toUpperCase()}
-                       </div>`;
-
-                card.innerHTML = `
-                    ${logoHtml}
-                    <div class="skill-name">${name}</div>
-                `;
-
-                skillsGrid.appendChild(card);
-            });
-        } catch (e) {
-            console.error('Error loading skills:', e);
-            skillsGrid.innerHTML = `
-                <div style="color:var(--text-secondary);font-size:0.9rem;">
-                    Unable to load skills at the moment.
-                </div>
-            `;
-        }
-    }
-
-    loadSkills();
-})();
-
-
-// 3) GitHub Projects Carousel
-(function () {
-    const carousel = document.getElementById('projects-carousel');
-    const btnPrev = document.getElementById('projects-prev');
-    const btnNext = document.getElementById('projects-next');
-    if (!carousel) return;
-
-    const GITHUB_USERNAME = 'cyrax3589';
-    const REPOS_API_URL =
-        `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated`;
-
-    const PROJECT_PRIORITY = {
-        'Car_Rental_Management_System': 1,
-        'Real-Time-Sentiment-Analysis-Using-Twitter': 2,
-        'Reddit-Sentiment-Analyzer': 3,
-        'AI-Website-Sentiment-Analyzer': 4,
-        'debabrata_kuiry': 101
-    };
-    const DEFAULT_PRIORITY = 100;
-
-    function buildRepoLogoUrl(repoName) {
-        return `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${repoName}/main/${repoName}.png`;
-    }
-
-    async function fetchRepos() {
-        try {
-            const res = await fetch(REPOS_API_URL);
-            if (!res.ok) throw new Error('API error');
-            const data = await res.json();
-
-            const filtered = data.filter(r => !r.fork && !r.archived);
-
-            filtered.sort((a, b) => {
-                const pa = PROJECT_PRIORITY[a.name] ?? DEFAULT_PRIORITY;
-                const pb = PROJECT_PRIORITY[b.name] ?? DEFAULT_PRIORITY;
-                if (pa !== pb) return pa - pb;
-                if (b.stargazers_count !== a.stargazers_count) {
-                    return b.stargazers_count - a.stargazers_count;
-                }
-                return new Date(b.updated_at) - new Date(a.updated_at);
-            });
-
-            const top = filtered.slice(0, 12);
-            carousel.innerHTML = '';
-
-            top.forEach(repo => {
-                const card = document.createElement('div');
-                card.className = 'project-card';
-
-                card.innerHTML = `
-                    <div style="display:flex;flex-direction:column;
-                                align-items:center;text-align:center;margin-bottom:8px;">
-                        <div class="project-logo-wrapper">
-                            <img src="${buildRepoLogoUrl(repo.name)}"
-                                 alt="${repo.name} logo"
-                                 onerror="
-                                     this.remove();
-                                     this.parentElement.textContent='📦';
-                                     this.parentElement.style.fontSize='2rem';
-                                 ">
-                        </div>
-                        <div class="project-title">${repo.name}</div>
-                    </div>
-
-                    <p class="description-text">
-                        ${repo.description || 'Project description coming soon.'}
-                    </p>
-
-                    <div style="margin-top:auto;">
-                        <a href="${repo.html_url}" target="_blank" rel="noopener"
-                           class="project-link">
-                            View on GitHub →
-                        </a>
-                    </div>
-                `;
-
-                carousel.appendChild(card);
-            });
-
-            // VIEW ALL CARD (ALWAYS LAST)
-            const viewAllCard = document.createElement('div');
-            viewAllCard.className = 'project-card';
-            viewAllCard.innerHTML = `
-                <div style="display:flex;flex-direction:column;
-                            align-items:center;justify-content:center;
-                            text-align:center;height:100%;">
-                    <div style="font-size:2rem;margin-bottom:6px;">
-                    <img src="assets/icons/folder.png" alt="ViewAll Logo"
-                         style="width:128px;height:128px;filter:invert(1);">
-                    </div>
-                    <div class="project-title" style="margin-bottom:6px;">
-                        View All Projects
-                    </div>
-                    <a href="https://github.com/${GITHUB_USERNAME}?tab=repositories"
-                       target="_blank" rel="noopener"
-                       class="project-link">
-                        View All →
-                    </a>
-                </div>
-            `;
-            carousel.appendChild(viewAllCard);
-
-        } catch (e) {
-            console.error(e);
-        }
-    }
-
-    function scrollByCard(direction) {
-        const firstCard = carousel.querySelector('.project-card');
-        if (!firstCard) return;
-        const cardWidth = firstCard.getBoundingClientRect().width + 16;
-        carousel.scrollBy({ left: direction * cardWidth, behavior: 'smooth' });
-    }
-
-    if (btnPrev) btnPrev.addEventListener('click', () => scrollByCard(-1));
-    if (btnNext) btnNext.addEventListener('click', () => scrollByCard(1));
-
-    fetchRepos();
-})();
-
-
-// 4) Collaboration Projects Carousel
-(function () {
-    const collabCarousel = document.getElementById('collab-carousel');
-    const collabPrev = document.getElementById('collab-prev');
-    const collabNext = document.getElementById('collab-next');
-
-    if (!collabCarousel) return;
-
-    const COLLAB_PROJECTS = [
+   // Collaboration projects: add more objects to this array.
+    collabProjects: [
         {
             title: 'ECLIPSE',
             roleNote: 'Early Cancer Lesion Identification',
@@ -249,113 +42,384 @@
                     linkedin: 'https://www.linkedin.com/in/bchiruvaibhav/'
                 }
             ]
+        },
+        {
+            title: 'NUTRIX',
+            roleNote: 'Nutrient Monitoring & Intelligence Exchange System',
+            description:
+                'AIoT-based smart agriculture and soil macronutrient profiling platform integrating ESP32 hardware, Ion-Selective Electrode (ISE) sensors, a FastAPI/MongoDB backend, and a Jetpack Compose Android app.',
+            repoUrl: 'https://github.com/cyrax3589/NUTRIX',
+            logoUrl: 'assets/nutrix-logo.png',
+            collaborators: [
+                {
+                    name: 'Anu-253',
+                    github: 'https://github.com/Anu-253',
+                    linkedin: 'https://www.linkedin.com/in/anagha-p-kulkarni-723498341/'
+                },
+                {
+                    name: 'B Chiru Vaibhav',
+                    github: 'https://github.com/Vaibhav5012',
+                    linkedin: 'https://www.linkedin.com/in/bchiruvaibhav/'
+                }
+            ]
         }
-    ];
+    ],
 
-    function renderCollabCards() {
-        collabCarousel.innerHTML = '';
+    // Path to your CV (case-sensitive on GitHub Pages).
+    cvPath: 'assets/Debabrata_Kuiry_CV.pdf',
 
-        if (COLLAB_PROJECTS.length === 0) {
-            const card = document.createElement('div');
-            card.className = 'project-card';
-            card.innerHTML = `
-                <div class="project-title" style="margin-bottom:8px">
-                    No collaboration projects added yet
+    skillsJsonUrl: 'data/skills.json',
+    iconBasePath: 'assets/icons/'
+};
+
+/* ---------- helpers ---------- */
+function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+}
+
+// Only allow http(s) links in generated markup.
+function safeUrl(url) {
+    return /^https?:\/\//i.test(String(url || '')) ? esc(url) : '#';
+}
+
+// Replace a broken <img> with a fallback (emoji / letter) without inline handlers.
+function attachImgFallback(root, fallbackText) {
+    root.querySelectorAll('img[data-fallback]').forEach(img => {
+        const swap = () => {
+            const parent = img.parentElement;
+            if (!parent) return;
+            img.remove();
+            parent.textContent = fallbackText(img);
+        };
+        img.addEventListener('error', swap, { once: true });
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) swap();
+    });
+}
+
+function setupCarousel(carousel, prevBtn, nextBtn) {
+    if (!carousel) return;
+    const step = dir => {
+        const card = carousel.querySelector('.project-card');
+        if (!card) return;
+        const gap = parseFloat(getComputedStyle(carousel).columnGap) || 16;
+        carousel.scrollBy({ left: dir * (card.getBoundingClientRect().width + gap), behavior: 'smooth' });
+    };
+    if (prevBtn) prevBtn.addEventListener('click', () => step(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => step(1));
+    carousel.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    });
+}
+
+/* =====================================================================
+   1) Navbar, active links, smooth scroll, mobile menu, hero photo, year
+   ===================================================================== */
+(function () {
+    const navbar = document.getElementById('navbar');
+    const navLinks = document.getElementById('nav-links');
+    const toggle = document.getElementById('nav-toggle');
+    const links = Array.from(document.querySelectorAll('.nav-links a'));
+    const yearEl = document.getElementById('year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    const navH = () =>
+        parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 64;
+
+    function updateActive() {
+        const probe = navH() + 80;
+        let current = null;
+        links.forEach(a => {
+            const href = a.getAttribute('href');
+            if (!href || href.charAt(0) !== '#' || href.length < 2) return;
+            const sec = document.querySelector(href);
+            if (!sec) return;
+            const r = sec.getBoundingClientRect();
+            if (r.top <= probe && r.bottom > probe) current = a;
+        });
+        links.forEach(a => a.classList.toggle('active', a === current));
+    }
+
+    function closeMenu() {
+        if (!toggle || !navLinks) return;
+        navLinks.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    if (toggle && navLinks) {
+        toggle.addEventListener('click', () => {
+            const open = navLinks.classList.toggle('open');
+            toggle.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+        document.addEventListener('click', e => {
+            if (!navbar.contains(e.target)) closeMenu();
+        });
+    }
+
+    window.addEventListener('scroll', () => {
+        if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 20);
+        updateActive();
+    }, { passive: true });
+
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', function (e) {
+            const href = this.getAttribute('href');
+            if (!href || href.length < 2) return;
+            const target = document.querySelector(href);
+            if (!target) return;
+            e.preventDefault();
+            closeMenu();
+            const top = target.getBoundingClientRect().top + window.pageYOffset - navH() + 1;
+            window.scrollTo({ top, behavior: 'smooth' });
+        });
+    });
+
+    // Hero portrait: show initials if assets/profile.png is missing
+    const visual = document.getElementById('hero-visual');
+    const photo = document.getElementById('hero-photo');
+    if (visual && photo) {
+        const noPhoto = () => visual.classList.add('no-photo');
+        photo.addEventListener('error', noPhoto, { once: true });
+        if (photo.complete && photo.naturalWidth === 0) noPhoto();
+    }
+
+    updateActive();
+})();
+
+/* =====================================================================
+   2) Skills from data/skills.json
+   ===================================================================== */
+(function () {
+    const grid = document.getElementById('skills-grid');
+    if (!grid) return;
+
+    async function loadSkills() {
+        try {
+            const res = await fetch(CONFIG.skillsJsonUrl);
+            if (!res.ok) throw new Error('Failed to load skills');
+            const skills = await res.json();
+            if (!Array.isArray(skills)) throw new Error('skills.json must be an array');
+
+            grid.innerHTML = '';
+            skills.forEach(skill => {
+                const name = (skill && skill.name) || 'Unnamed skill';
+                const file = (skill && skill.file) || '';
+                const card = document.createElement('div');
+                card.className = 'skill-card';
+                card.innerHTML = `
+                    <div class="skill-logo-wrap">${file
+                        ? `<img data-fallback src="${esc(CONFIG.iconBasePath + file)}" alt="${esc(name)} logo" data-letter="${esc(name.charAt(0).toUpperCase())}">`
+                        : esc(name.charAt(0).toUpperCase())}</div>
+                    <div class="skill-name">${esc(name)}</div>`;
+                grid.appendChild(card);
+                attachImgFallback(card, img => img.dataset.letter || '?');
+            });
+        } catch (err) {
+            console.error('Error loading skills:', err);
+            grid.innerHTML = '<p class="empty-note">Skills could not be loaded. Check that data/skills.json exists and is valid JSON.</p>';
+        }
+    }
+    loadSkills();
+})();
+
+/* =====================================================================
+   3) GitHub projects carousel (pinned first, cached, with fallback)
+   ===================================================================== */
+(function () {
+    const carousel = document.getElementById('projects-carousel');
+    if (!carousel) return;
+    setupCarousel(carousel, document.getElementById('projects-prev'), document.getElementById('projects-next'));
+
+    const user = CONFIG.githubUsername;
+    const API = `https://api.github.com/users/${user}/repos?per_page=100&sort=updated`;
+    const CACHE_KEY = `gh-repos:${user}`;
+
+    const logoUrl = name => `https://raw.githubusercontent.com/${user}/${name}/main/${name}.png`;
+
+    function readCache() {
+        try {
+            const raw = localStorage.getItem(CACHE_KEY);
+            if (!raw) return null;
+            const { t, data } = JSON.parse(raw);
+            return { fresh: Date.now() - t < CONFIG.cacheMinutes * 60000, data };
+        } catch (_) { return null; }
+    }
+    function writeCache(data) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), data })); } catch (_) { /* ignore */ }
+    }
+
+    // Pinned (in config order) -> others by stars -> recency -> deprioritized last.
+    function orderRepos(repos) {
+        const hidden = new Set(CONFIG.hiddenRepos);
+        const sink = new Set(CONFIG.deprioritizedRepos);
+        const pinnedIdx = new Map(CONFIG.pinnedRepos.map((n, i) => [n, i]));
+        const rank = r => pinnedIdx.has(r.name) ? pinnedIdx.get(r.name)
+            : sink.has(r.name) ? 100000 : 1000;
+
+        return repos
+            .filter(r => r && !r.fork && !r.archived && !hidden.has(r.name))
+            .sort((a, b) => {
+                const d = rank(a) - rank(b);
+                if (d) return d;
+                if (b.stargazers_count !== a.stargazers_count) return b.stargazers_count - a.stargazers_count;
+                return new Date(b.updated_at) - new Date(a.updated_at);
+            })
+            .slice(0, CONFIG.maxProjects);
+    }
+
+    function repoCard(repo) {
+        const card = document.createElement('div');
+        card.className = 'project-card';
+        card.innerHTML = `
+            <div class="project-head">
+                <div class="project-logo-wrapper">
+                    <img data-fallback src="${esc(logoUrl(repo.name))}" alt="${esc(repo.name)} logo">
                 </div>
-                <p class="description-text">
-                    As you join more team projects, list them here
-                    to highlight shared work.
-                </p>
-            `;
-            collabCarousel.appendChild(card);
+                <div class="project-title">${esc(repo.name)}</div>
+            </div>
+            <p class="description-text">${esc(repo.description || 'Project description coming soon.')}</p>
+            <div class="project-footer">
+                <a class="project-link" href="${safeUrl(repo.html_url)}" target="_blank" rel="noopener">View on GitHub →</a>
+            </div>`;
+        carousel.appendChild(card);
+        attachImgFallback(card, () => '📦');
+    }
+
+    function viewAllCard() {
+        const card = document.createElement('div');
+        card.className = 'project-card view-all';
+        card.innerHTML = `
+            <img src="assets/icons/folder.png" alt="" onerror="this.replaceWith(document.createTextNode('📁'))">
+            <div class="project-title">View All Projects</div>
+            <a class="project-link" href="https://github.com/${esc(user)}?tab=repositories" target="_blank" rel="noopener">View All →</a>`;
+        carousel.appendChild(card);
+    }
+
+    function render(repos) {
+        carousel.innerHTML = '';
+        orderRepos(repos).forEach(repoCard);
+        viewAllCard();
+    }
+
+    // If the API is down or rate-limited, still show the pinned repos as links.
+    function renderFallback() {
+        carousel.innerHTML = '';
+        CONFIG.pinnedRepos.forEach(name => repoCard({
+            name,
+            description: 'Live details are unavailable right now. Open the repository on GitHub.',
+            html_url: `https://github.com/${user}/${name}`
+        }));
+        viewAllCard();
+    }
+
+    async function load() {
+        const cached = readCache();
+        if (cached && cached.fresh) { render(cached.data); return; }
+        try {
+            const res = await fetch(API);
+            if (!res.ok) throw new Error('GitHub API error ' + res.status);
+            const data = await res.json();
+            if (!Array.isArray(data)) throw new Error('Unexpected GitHub response');
+            writeCache(data);
+            render(data);
+        } catch (err) {
+            console.error('Error loading GitHub projects:', err);
+            if (cached) render(cached.data); else renderFallback();
+        }
+    }
+    load();
+})();
+
+/* =====================================================================
+   4) Collaboration projects carousel (CONFIG.collabProjects)
+   ===================================================================== */
+(function () {
+    const carousel = document.getElementById('collab-carousel');
+    if (!carousel) return;
+    setupCarousel(carousel, document.getElementById('collab-prev'), document.getElementById('collab-next'));
+
+    function render() {
+        carousel.innerHTML = '';
+        const list = CONFIG.collabProjects || [];
+
+        if (!list.length) {
+            carousel.innerHTML = `
+                <div class="project-card">
+                    <div class="project-title">No collaboration projects yet</div>
+                    <p class="description-text">Add an entry to CONFIG.collabProjects in main.js to show shared work here.</p>
+                </div>`;
             return;
         }
 
-        COLLAB_PROJECTS.forEach(project => {
+        list.forEach(p => {
+            const people = (p.collaborators || []).map(c => `
+                <li><strong>${esc(c.name)}</strong>
+                    ${c.github ? `<a href="${safeUrl(c.github)}" target="_blank" rel="noopener">GitHub</a>` : ''}
+                    ${c.linkedin ? `<a href="${safeUrl(c.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>` : ''}
+                </li>`).join('');
+
             const card = document.createElement('div');
             card.className = 'project-card';
-
-            const logoHtml = project.logoUrl
-                ? `<img src="${project.logoUrl}" alt="${project.title} logo">`
-                : `<div style="font-size:2rem">🟡</div>`;
-
-            const collaboratorsHtml = project.collaborators
-                .map(c => `
-                    <li style="margin-bottom:4px;">
-                        <span style="font-weight:600">${c.name}</span>
-                        <span style="color:var(--text-tertiary);font-size:0.85rem"> · </span>
-                        <a href="${c.github}" target="_blank" rel="noopener"
-                           style="color:var(--accent-primary);font-size:0.9rem;
-                                  text-decoration:none;margin-right:6px">
-                            GitHub
-                        </a>
-                        <a href="${c.linkedin}" target="_blank" rel="noopener"
-                           style="color:var(--accent-primary);font-size:0.9rem;
-                                  text-decoration:none">
-                            LinkedIn
-                        </a>
-                    </li>
-                `)
-                .join('');
-
             card.innerHTML = `
-                <div style="display:flex;flex-direction:column;
-                            align-items:center;text-align:center;margin-bottom:8px;">
-                    <div class="project-logo-wrapper">
-                        ${logoHtml}
-                    </div>
-                    <div class="project-title" style="margin-bottom:2px;">
-                        ${project.title}
-                    </div>
-                    <div style="font-size:0.9rem;color:#22c55e;font-weight:600;">
-                        ${project.roleNote}
-                    </div>
+                <div class="project-head">
+                    <div class="project-logo-wrapper">${p.logoUrl
+                        ? `<img data-fallback src="${esc(p.logoUrl)}" alt="${esc(p.title)} logo">`
+                        : '🤝'}</div>
+                    <div class="project-title">${esc(p.title)}</div>
+                    ${p.roleNote ? `<div class="project-role">${esc(p.roleNote)}</div>` : ''}
                 </div>
-
-                <p class="description-text">
-                    ${project.description}
-                </p>
-
-                <a href="${project.repoUrl}" target="_blank" rel="noopener"
-                   class="project-link" style="display:inline-block;margin-bottom:10px;">
-                    View Collaboration Repo →
-                </a>
-
-                <div style="border-top:1px solid var(--border);
-                            padding-top:8px;margin-top:4px">
-                    <div style="font-size:0.85rem;color:var(--text-tertiary);
-                                margin-bottom:4px">
-                        Collaborators
-                    </div>
-                    <ul style="list-style:none;padding-left:0;margin:0">
-                        ${collaboratorsHtml}
-                    </ul>
+                <p class="description-text">${esc(p.description)}</p>
+                <div class="project-footer">
+                    <a class="project-link" href="${safeUrl(p.repoUrl)}" target="_blank" rel="noopener">View collaboration repo →</a>
                 </div>
-            `;
-
-            collabCarousel.appendChild(card);
+                ${people ? `<div class="collab-people"><h4>Collaborators</h4><ul>${people}</ul></div>` : ''}`;
+            carousel.appendChild(card);
+            attachImgFallback(card, () => '🤝');
         });
     }
-
-    function scrollCollabByCard(direction) {
-        const firstCard = collabCarousel.querySelector('.project-card');
-        if (!firstCard) return;
-
-        const cardWidth = firstCard.getBoundingClientRect().width + 16;
-        collabCarousel.scrollBy({
-            left: direction * cardWidth,
-            behavior: 'smooth'
-        });
-    }
-
-    if (collabPrev) {
-        collabPrev.addEventListener('click', () => scrollCollabByCard(-1));
-    }
-
-    if (collabNext) {
-        collabNext.addEventListener('click', () => scrollCollabByCard(1));
-    }
-
-    renderCollabCards();
+    render();
 })();
 
+/* =====================================================================
+   5) Download CV: only downloads if a real PDF exists at CONFIG.cvPath
+   (a missing file on GitHub Pages returns the 404 HTML page, which
+   browsers would otherwise save as a ".htm" file)
+   ===================================================================== */
+(function () {
+    const btn = document.getElementById('cv-btn');
+    const toast = document.getElementById('toast');
+    if (!btn) return;
+    btn.setAttribute('href', CONFIG.cvPath);
+
+    let timer;
+    function say(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => toast.classList.remove('show'), 5000);
+    }
+    function save() {
+        const a = document.createElement('a');
+        a.href = CONFIG.cvPath;
+        a.download = CONFIG.cvPath.split('/').pop();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+
+    btn.addEventListener('click', async e => {
+        e.preventDefault();
+        try {
+            const res = await fetch(CONFIG.cvPath, { method: 'HEAD', cache: 'no-store' });
+            const type = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && type.includes('pdf')) save();
+            else say('CV not found at ' + CONFIG.cvPath + '. Upload the PDF with that exact name.');
+        } catch (_) {
+            save(); // e.g. opened from disk: let the browser try directly
+        }
+    });
+})();

@@ -1,4 +1,4 @@
-<h1 align="center">🚀 Cyrax Portfolio</h1>
+<h1 align="center">Cyrax Portfolio</h1>
 <h3 align="center">Automation Engineer | Builder | Problem Solver</h3>
 
 <p align="center">
@@ -9,7 +9,7 @@
 
 ---
 
-## 👨‍💻 About Me
+##  About Me
 
 ```diff
 + Turning ideas into real-world systems
@@ -19,7 +19,7 @@
 
 ---
 
-## ⚡ Tech Stack
+## Tech Stack
 
 <p align="center">
 
@@ -29,7 +29,7 @@
 
 ---
 
-## 🧠 What I Work With
+## What I Work With
 
 <table align="center">
 <tr>
@@ -46,7 +46,7 @@
 
 ---
 
-## 🚀 Featured Projects
+## Featured Projects
 
 <details>
 <summary><b>🚗 Car Rental Management System</b></summary>
@@ -79,7 +79,7 @@ Tech Used: HTML | CSS | JS | MySQL
 
 ---
 
-## 📈 Currently Leveling Up
+## Currently Leveling Up
 
 ```yaml
 Learning:
@@ -94,7 +94,7 @@ Building:
 
 ---
 
-## 🎯 Goal
+## Goal
 
 <p align="center">
 <b>Logic + Automation + Intelligence</b>
@@ -102,7 +102,7 @@ Building:
 
 ---
 
-## 🌍 Connect With Me
+## Connect With Me
 
 <p align="center">
 <a href="https://github.com/your-username">
@@ -117,5 +117,5 @@ Building:
 ---
 
 <p align="center">
-Built with ❤️ using GitHub Pages
+Built with 🧠 using GitHub Pages
 </p>
